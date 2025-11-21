@@ -1,0 +1,85 @@
+<!-- templates/dashboard.html -->
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>DGR Dashboard</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:14px">
+      <img src="/static/enrich_logo.svg" alt="logo" style="height:34px;filter:drop-shadow(0 6px 18px rgba(0,0,0,0.6))" />
+      <div style="font-weight:700;font-size:16px;color:var(--soft)">DGR Generation Dashboard</div>
+      <div style="margin-left:12px" class="badge">Role: {{ role }}</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px">
+      <div style="font-size:13px;color:var(--muted)">Welcome, {{ session.user or 'User' }}</div>
+      <a href="/logout" style="text-decoration:none"><button class="secondary">Logout</button></a>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="panel">
+      <h3 style="margin-top:0;color:var(--soft)">Controls</h3>
+
+      <label>Customer
+        <select id="customer">
+          {% for c in customers %}
+          <option value="{{ c }}">{{ c }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <div style="display:flex;gap:10px">
+        <label style="flex:1">Start Date
+          <input id="start" type="date" value="{{ (date.today()).isoformat() }}" />
+        </label>
+        <label style="flex:1">End Date
+          <input id="end" type="date" value="{{ (date.today()).isoformat() }}" />
+        </label>
+      </div>
+
+      <div style="margin-top:12px;display:flex;gap:10px">
+        <button id="fetch">Fetch KPIs</button>
+        {% if role in ['crm','admin'] %}
+        <button id="download" class="secondary">Download Excel</button>
+        {% endif %}
+        {% if role in ['om','admin'] %}
+        <a href="/om"><button class="secondary">OM Input</button></a>
+        {% endif %}
+      </div>
+
+      <div class="gap"></div>
+      <div class="help">Tip: select a date range to preview day-wise KPIs. CRM can download the official template.</div>
+    </div>
+
+    <div class="panel">
+      <h3 style="margin-top:0;color:var(--soft)">KPI Summary</h3>
+
+      <div class="kpi-grid" id="summaryKPIs">
+        <div class="kpi">
+          <h3>Total Daily Generation (kWh)</h3>
+          <p id="kpi-daily">—</p>
+        </div>
+        <div class="kpi">
+          <h3>PLF % (Yesterday)</h3>
+          <p id="kpi-plf">—</p>
+        </div>
+        <div class="kpi">
+          <h3>Total MTD Generation (kWh)</h3>
+          <p id="kpi-mtd">—</p>
+        </div>
+      </div>
+
+      <div id="kpisArea">
+        <div style="color:var(--muted)">No data yet. Click <strong>Fetch KPIs</strong>.</div>
+      </div>
+
+      <div class="footer-note">Data sourced from MongoDB. Use OM inputs for downtime values.</div>
+    </div>
+  </div>
+
+  <script src="/static/dashboard.js"></script>
+</body>
+</html>

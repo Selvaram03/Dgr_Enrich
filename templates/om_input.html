@@ -1,0 +1,134 @@
+<!-- templates/om_input.html -->
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>OM Input</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:12px">
+      <img src="/static/enrich_logo.svg" alt="logo" style="height:30px;filter:drop-shadow(0 6px 18px rgba(0,0,0,0.6))" />
+      <div style="font-weight:700;font-size:16px;color:var(--soft)">OM — Daywise Inputs</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <a href="/" style="text-decoration:none"><button class="secondary">Dashboard</button></a>
+      <a href="/logout" style="text-decoration:none"><button class="secondary">Logout</button></a>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="panel">
+      <h3 style="margin-top:0;color:var(--soft)">Record Downtime & Weather</h3>
+
+      <label>Customer
+        <select id="customer">
+          {% for c in customers %}
+          <option value="{{ c }}">{{ c }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>Date
+        <input id="date" type="date" value="{{ (date.today()).isoformat() }}" />
+      </label>
+
+      <div class="small-grid">
+        <label>GF (HH:MM)
+          <input id="gf" placeholder="01:30" />
+        </label>
+        <label>FM (HH:MM)
+          <input id="fm" placeholder="00:30" />
+        </label>
+        <label>SM (HH:MM)
+          <input id="sm" placeholder="00:00" />
+        </label>
+        <label>UM (HH:MM)
+          <input id="um" placeholder="00:00" />
+        </label>
+      </div>
+
+      <label>Weather
+        <input id="weather" placeholder="Sunny / Cloudy / Rainy" />
+      </label>
+
+      <div style="display:flex;gap:10px;margin-top:12px">
+        <button id="saveBtn">Save</button>
+        <button id="loadBtn" class="secondary">Load if exists</button>
+      </div>
+
+      <div id="msg" style="margin-top:12px;color:var(--muted)"></div>
+    </div>
+
+    <div class="panel">
+      <h3 style="margin-top:0;color:var(--soft)">Instructions</h3>
+      <p class="help">Enter durations as <strong>HH:MM</strong>. GF = Grid Failure; FM = Forced Maintenance; SM = Scheduled; UM = Unscheduled.</p>
+      <p class="help">After saving, OM entries are available in the Excel download for CRM and used for availability calculations.</p>
+      <div style="margin-top:12px">
+        <div class="badge">Tip</div>
+        <div style="margin-top:8px;color:var(--muted)">If a record already exists for a customer+date, use "Load if exists" to edit. Saving overwrites with the latest values.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function(){
+      const saveBtn = document.getElementById("saveBtn");
+      const loadBtn = document.getElementById("loadBtn");
+      const customer = document.getElementById("customer");
+      const dateInput = document.getElementById("date");
+      const gf = document.getElementById("gf");
+      const fm = document.getElementById("fm");
+      const sm = document.getElementById("sm");
+      const um = document.getElementById("um");
+      const weather = document.getElementById("weather");
+      const msg = document.getElementById("msg");
+
+      loadBtn.addEventListener("click", async ()=>{
+        msg.textContent = "Loading...";
+        const resp = await fetch("/api/get-om-input", {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({customer: customer.value, date: dateInput.value})
+        });
+        const data = await resp.json();
+        if (data.found) {
+          gf.value = data.record.gf_hhmm || "00:00";
+          fm.value = data.record.fm_hhmm || "00:00";
+          sm.value = data.record.sm_hhmm || "00:00";
+          um.value = data.record.um_hhmm || "00:00";
+          weather.value = data.record.weather || "";
+          msg.textContent = "Loaded existing record.";
+        } else {
+          msg.textContent = "No record found for this date.";
+        }
+      });
+
+      saveBtn.addEventListener("click", async ()=>{
+        msg.textContent = "Saving...";
+        const payload = {
+          customer: customer.value,
+          date: dateInput.value,
+          gf: gf.value || "00:00",
+          fm: fm.value || "00:00",
+          sm: sm.value || "00:00",
+          um: um.value || "00:00",
+          weather: weather.value || ""
+        };
+        const resp = await fetch("/api/save-om-input", {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+        if (data.ok) {
+          msg.textContent = "Saved successfully.";
+        } else {
+          msg.textContent = "Save failed: " + (data.error || "");
+        }
+      });
+    });
+  </script>
+</body>
+</html>
